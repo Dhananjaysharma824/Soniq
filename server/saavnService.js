@@ -89,8 +89,10 @@ export async function searchFullSongs(query, limit = 40, offset = 0) {
         if (seenIds.has(r.id)) continue
         seenIds.add(r.id)
 
-        const audioUrl = decryptSaavnUrl(r.encrypted_media_url) || r.media_preview_url
-        if (!audioUrl) continue
+        const audioUrl = decryptSaavnUrl(r.encrypted_media_url)
+        const dur = Number(r.duration) || 0
+        // Enforce full-length songs only (no 30s previews or short snippets)
+        if (!audioUrl || dur < 60) continue
 
         const title = cleanHtml(r.song || r.title || '')
         const artist = cleanHtml(r.singers || r.primary_artists || '')

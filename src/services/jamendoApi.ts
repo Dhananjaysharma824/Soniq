@@ -60,49 +60,7 @@ async function apiFetch<T>(path: string, params: Record<string, string | number 
     // Backend offline / proxy error -> fall back to Meld universal client search
   }
 
-  // 2. Client-side fallback via Meld open metadata provider (allows searching any Bollywood / Global song)
-  if (path === '/search' || path === '/popular') {
-    try {
-      const rawTerm = String(params.q || (path === '/popular' ? 'Bollywood Top Hits' : ''))
-      const term = rawTerm.replace(/\s+(by|bt)\s+/gi, ' ').trim()
-      if (term) {
-        const offsetParam = params.offset && Number(params.offset) > 0 ? `&offset=${params.offset}` : ''
-        const directUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=IN&limit=${params.limit || 40}${offsetParam}`
-        const res = await fetch(directUrl)
-        if (res.ok) {
-          const json = await res.json()
-          const mapped: JamendoTrack[] = (json.results || []).map((r: {
-            trackId: number
-            trackName: string
-            artistName: string
-            collectionName: string
-            artworkUrl100: string
-            trackTimeMillis: number
-            previewUrl: string
-            primaryGenreName: string
-          }) => ({
-            id: `itunes-${r.trackId}`,
-            name: r.trackName,
-            artist_name: r.artistName,
-            album_name: r.collectionName,
-            album_image: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-            image: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-            duration: r.trackTimeMillis ? Math.round(r.trackTimeMillis / 1000) : 180,
-            audio: r.previewUrl,
-            audiodownload: r.previewUrl,
-            genre: r.primaryGenreName,
-          }))
-          return {
-            headers: { status: 'success', code: 0, results_count: mapped.length },
-            results: mapped,
-          } as unknown as T
-        }
-      }
-    } catch (e) {
-      console.warn('Meld direct search fallback notice:', e)
-    }
-  }
-
+  // 2. Never fall back to 30-second iTunes previews; callers use full-length local catalog
   return null
 }
 

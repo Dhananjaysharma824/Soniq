@@ -80,31 +80,13 @@ router.get('/search', async (req, res) => {
   const parsedLimit = Math.min(Number(limit) || 40, 100)
   const parsedOffset = Number(offset) || 0
 
-  // Hybrid Search: Fetch JioSaavn (full 320kbps streams) and Apple iTunes catalog in parallel
-  const [saavnRes, itunesRes] = await Promise.allSettled([
-    searchFullSongs(q, parsedLimit, parsedOffset),
-    meldSearch(q, parsedLimit, parsedOffset),
-  ])
+  // Full-length 320kbps search only (never return 30-second iTunes previews)
+  const saavnSongs = await searchFullSongs(q, parsedLimit, parsedOffset).catch(() => [])
 
-  const saavnSongs = saavnRes.status === 'fulfilled' ? saavnRes.value || [] : []
-  const itunesSongs = itunesRes.status === 'fulfilled' ? itunesRes.value || [] : []
-
-  // Deduplicate and merge: Prioritize 320kbps Saavn streams, then append unique iTunes tracks
-  const merged = [...saavnSongs]
-  const seenTitles = new Set(saavnSongs.map((s) => normalizeTitle(s.name)))
-
-  for (const song of itunesSongs) {
-    const norm = normalizeTitle(song.name)
-    if (norm && !seenTitles.has(norm)) {
-      seenTitles.add(norm)
-      merged.push(song)
-    }
-  }
-
-  if (merged.length > 0) {
+  if (saavnSongs.length > 0) {
     return res.json({
-      headers: { status: 'success', code: 0, results_count: merged.length },
-      results: merged.slice(0, parsedLimit),
+      headers: { status: 'success', code: 0, results_count: saavnSongs.length },
+      results: saavnSongs.slice(0, parsedLimit),
     })
   }
 
@@ -151,17 +133,11 @@ router.get('/popular', async (req, res) => {
     console.warn('Full songs trending failed, trying fallback:', err.message)
   }
 
-  // 2. Fall back to Meld trending
-  try {
-    const meldResults = await meldSearch('Bollywood top hits', Number(limit) || 40, Number(offset) || 0)
-    res.json({
-      headers: { status: 'success', code: 0, results_count: meldResults.length },
-      results: meldResults,
-    })
-  } catch (err) {
-    console.error('Popular tracks error:', err.message)
-    res.status(500).json({ error: 'Failed to fetch popular tracks' })
-  }
+  // No 30-second iTunes preview fallback; return empty if upstream unavailable
+  res.json({
+    headers: { status: 'success', code: 0, results_count: 0 },
+    results: [],
+  })
 })
 
 // GET /api/music/track/:id
