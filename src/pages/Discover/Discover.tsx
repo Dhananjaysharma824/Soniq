@@ -14,12 +14,14 @@ import { demoTracks } from '@/data/demoTracks'
 
 const CATEGORIES = [
   { label: 'All Library', query: '' },
+  { label: '✨ Navjot Ahuja', query: 'Navjot Ahuja' },
   { label: '🔥 Seedhe Maut & DHH', query: 'Seedhe Maut' },
+  { label: '🌿 Anuv Jain & Indie', query: 'Anuv Jain' },
   { label: '🎤 Atif Aslam Classics', query: 'Atif Aslam' },
   { label: '⚡ KR$NA & Divine', query: 'KR$NA' },
   { label: '🔥 Trending Bollywood', query: 'Bollywood Top Hits 2024' },
   { label: '❤️ Arijit Singh Hits', query: 'Arijit Singh' },
-  { label: '⚡ Punjabi & Desi Beats', query: 'Punjabi Top Hits' },
+  { label: '⚡ Punjabi & Desi Beats', query: 'Karan Aujla' },
   { label: '✨ 90s Golden Bollywood', query: '90s Bollywood Hits' },
   { label: '🪕 Indian Classical & Ragas', query: 'Indian Classical Sitar' },
   { label: '🌙 Sufi & Ghazals', query: 'Sufi Ghazal' },
@@ -32,19 +34,19 @@ const CATEGORIES = [
 ]
 
 const QUICK_SUGGESTIONS = [
-  'Seedhe Maut',
-  'Atif Aslam',
   'Aankhein',
-  'Lunch Break',
-  'KR$NA',
+  'Khat',
+  'Navjot Ahuja',
+  'Seedhe Maut',
+  'Anuv Jain',
   'Arijit Singh',
+  'Karan Aujla',
+  'The Local Train',
+  'KR$NA',
   'Talha Anjum',
-  'Kal Ho Naa Ho',
   'Diljit Dosanjh',
-  'Shreya Ghoshal',
-  'Pritam',
-  'Sidhu Moose Wala',
-  'Coke Studio',
+  'Atif Aslam',
+  'King',
 ]
 
 function mapJamendoTrack(jt: JamendoTrack): Track {
@@ -69,12 +71,12 @@ function fmtTime(s: number) {
 }
 
 const FEATURED_ARTISTS = [
+  { name: 'Navjot Ahuja', role: 'Aankhein & Khat', query: 'Navjot Ahuja', image: 'https://c.saavncdn.com/663/Aankhein-Hindi-2026-20260915183240-500x500.jpg' },
   { name: 'Seedhe Maut', role: 'DHH Icons', query: 'Seedhe Maut', image: 'https://c.saavncdn.com/745/Lunch-Break-Hindi-2023-20250315143227-500x500.jpg' },
+  { name: 'Arijit Singh', role: 'King of Melody', query: 'Arijit Singh', image: 'https://c.saavncdn.com/430/Aashiqui-2-Hindi-2013-500x500.jpg' },
+  { name: 'Anuv Jain', role: 'Indie Acoustic', query: 'Anuv Jain', image: 'https://c.saavncdn.com/436/Husn-Hindi-2023-20231129054140-500x500.jpg' },
+  { name: 'Karan Aujla', role: 'Punjabi Wave', query: 'Karan Aujla', image: 'https://c.saavncdn.com/538/Making-Memories-English-2023-20230818075015-500x500.jpg' },
   { name: 'Atif Aslam', role: 'Vocal Maestro', query: 'Atif Aslam', image: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/38/44/21/384421ca-69a0-83f2-0a34-88653d45db97/8901854001385.jpg/600x600bb.jpg' },
-  { name: 'KR$NA', role: 'Desi Rap God', query: 'KR$NA', image: 'https://c.saavncdn.com/745/Lunch-Break-Hindi-2023-20250315143227-500x500.jpg' },
-  { name: 'Arijit Singh', role: 'King of Melody', query: 'Arijit Singh', image: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/43/fb/d8/43fbd870-9a3b-ccd9-8866-2a2c6dc48287/8901854003792.jpg/600x600bb.jpg' },
-  { name: 'Diljit Dosanjh', role: 'Punjabi Wave', query: 'Diljit Dosanjh', image: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9d/4e/5a/9d4e5a11-1eb8-ae96-eb4b-cf01c89f583c/0602465590869.jpg/600x600bb.jpg' },
-  { name: 'Navjot Ahuja', role: 'Indie Aankhein', query: 'Navjot Ahuja', image: 'https://c.saavncdn.com/663/Aankhein-Hindi-2026-20260915183240-500x500.jpg' },
 ]
 
 export default function Discover() {
