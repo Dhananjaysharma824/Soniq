@@ -148,20 +148,29 @@ const prefs = loadPrefs()
 const rawSavedTracks: Record<string, Track> = prefs.savedTracks ?? {}
 const initialSavedTracks: Record<string, Track> = {}
 for (const [k, v] of Object.entries(rawSavedTracks)) {
-  if (!DEMO_IDS.has(k) && !v.src?.includes('soundhelix.com') && !v.src?.includes('wikivky/musicplayer')) {
+  if (
+    !DEMO_IDS.has(k) &&
+    !v.src?.includes('soundhelix.com') &&
+    !v.src?.includes('wikivky/musicplayer') &&
+    !v.src?.includes('itunes.apple.com')
+  ) {
     initialSavedTracks[k] = v
   }
 }
 
-// Restore saved queue across page reloads
+// Restore saved queue across page reloads (strip legacy/preview URLs)
 const rawQueue: Track[] = Array.isArray(prefs.queue) ? prefs.queue : []
 const initialQueue: Track[] = rawQueue.filter(
-  (t) => t && t.id && !DEMO_IDS.has(t.id) && !t.src?.includes('soundhelix.com') && !t.src?.includes('wikivky/musicplayer'),
+  (t) =>
+    t &&
+    t.id &&
+    !DEMO_IDS.has(t.id) &&
+    !t.src?.includes('soundhelix.com') &&
+    !t.src?.includes('wikivky/musicplayer') &&
+    !t.src?.includes('itunes.apple.com'),
 )
 
-const aankheinTrack = demoTracks.find((t) => t.id === 'track-aankhein-navjot-ahuja') || demoTracks[0]
-
-const effectiveQueue: Track[] = initialQueue.length > 0 ? initialQueue : (aankheinTrack ? [aankheinTrack] : [])
+const effectiveQueue: Track[] = initialQueue.length > 0 ? initialQueue : demoTracks
 const effectiveIndex: number =
   typeof prefs.currentIndex === 'number' && prefs.currentIndex >= 0 && prefs.currentIndex < effectiveQueue.length
     ? prefs.currentIndex
@@ -172,7 +181,7 @@ const effectiveIndex: number =
 const initialTrack = effectiveIndex >= 0 ? effectiveQueue[effectiveIndex] : null
 
 export const useStore = create<MusicState>((set, get) => ({
-  tracks: Object.values(initialSavedTracks),
+  tracks: [...demoTracks, ...Object.values(initialSavedTracks)],
   queue: effectiveQueue,
   currentIndex: effectiveIndex,
   isPlaying: false,

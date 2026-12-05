@@ -102,14 +102,18 @@ export default function Discover() {
   const [playlistModalTrack, setPlaylistModalTrack] = useState<Track | null>(null)
   const [, startTransition] = useTransition()
 
-  // Pool of previously played/cached real tracks
+  // Pool of curated full-length demoTracks + previously played/cached real tracks
   const localCatalog = useMemo(() => {
     const map = new Map<string, Track>()
-    storeTracks.forEach((t) => {
-      if (!t.id.startsWith('track-kal') && !t.src?.includes('soundhelix.com') && !t.src?.includes('wikivky/musicplayer')) {
+    for (const t of [...demoTracks, ...storeTracks]) {
+      if (
+        !t.id.startsWith('track-kal') &&
+        !t.src?.includes('soundhelix.com') &&
+        !t.src?.includes('itunes.apple.com')
+      ) {
         map.set(t.id, t)
       }
-    })
+    }
     return Array.from(map.values())
   }, [storeTracks])
 
@@ -200,8 +204,9 @@ export default function Discover() {
     if (apiTracks.length > 0) {
       const seen = new Set<string>()
       const combined: Track[] = []
-      // Prioritize API results matching search, followed by local catalog
-      for (const t of [...apiTracks, ...filteredLocal]) {
+      // In default "All Library" view, show priority curated catalog (Aankhein, Khat, etc.) first
+      const ordered = !q && !activeCategory.query ? [...filteredLocal, ...apiTracks] : [...apiTracks, ...filteredLocal]
+      for (const t of ordered) {
         if (!seen.has(t.id)) {
           seen.add(t.id)
           combined.push(t)
@@ -211,7 +216,7 @@ export default function Discover() {
     }
 
     return filteredLocal
-  }, [apiTracks, localCatalog, searchQuery])
+  }, [apiTracks, localCatalog, searchQuery, activeCategory.query])
 
   const currentTrack = queue[currentIndex]
 
