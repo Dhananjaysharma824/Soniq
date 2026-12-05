@@ -144,7 +144,13 @@ function savePrefs(partial: Record<string, unknown>) {
   }
 }
 
+const CATALOG_VERSION = 2
 const prefs = loadPrefs()
+const isCatalogCurrent = prefs.catalogVersion === CATALOG_VERSION
+if (!isCatalogCurrent) {
+  savePrefs({ catalogVersion: CATALOG_VERSION, queue: demoTracks, currentIndex: 0 })
+}
+
 const rawSavedTracks: Record<string, Track> = prefs.savedTracks ?? {}
 const initialSavedTracks: Record<string, Track> = {}
 for (const [k, v] of Object.entries(rawSavedTracks)) {
@@ -158,8 +164,8 @@ for (const [k, v] of Object.entries(rawSavedTracks)) {
   }
 }
 
-// Restore saved queue across page reloads (strip legacy/preview URLs)
-const rawQueue: Track[] = Array.isArray(prefs.queue) ? prefs.queue : []
+// Restore saved queue across page reloads (strip legacy/preview URLs; reset once on catalog bump)
+const rawQueue: Track[] = isCatalogCurrent && Array.isArray(prefs.queue) ? prefs.queue : []
 const initialQueue: Track[] = rawQueue.filter(
   (t) =>
     t &&
@@ -172,7 +178,7 @@ const initialQueue: Track[] = rawQueue.filter(
 
 const effectiveQueue: Track[] = initialQueue.length > 0 ? initialQueue : demoTracks
 const effectiveIndex: number =
-  typeof prefs.currentIndex === 'number' && prefs.currentIndex >= 0 && prefs.currentIndex < effectiveQueue.length
+  isCatalogCurrent && typeof prefs.currentIndex === 'number' && prefs.currentIndex >= 0 && prefs.currentIndex < effectiveQueue.length
     ? prefs.currentIndex
     : effectiveQueue.length > 0
       ? 0
