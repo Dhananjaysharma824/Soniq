@@ -108,20 +108,26 @@ const grainVertexShader = `
       float swirl = (uBeat * 0.28 + uBass * 0.16) * n1 * length(pos.xy);
       pos.xz = mat2(cos(swirl), -sin(swirl), sin(swirl), cos(swirl)) * pos.xz;
     } else if (uMode < 1.5) {
-      // Mode 1: Concentric Orbital Audio Rings
-      float angle = atan(norm.z, norm.x) + uTime * (0.25 + aRandom * 0.2);
+      // Mode 1: Concentric Orbital Audio Rings (facing camera with 3D depth)
+      float angle = atan(norm.y, norm.x) + uTime * (0.28 + aRandom * 0.18);
       float band = floor(aRandom * 3.0);
-      float ringRadius = 0.72 + band * 0.34 + beatExp * 0.75 + spikes * 0.45;
-      float waveY = sin(angle * (4.0 + band * 2.0) + uTime * 2.4) * (0.06 + uMid * 0.22 + uBass * 0.18) * uDeform;
-      float thickness = (norm.y) * (0.08 + uBeat * 0.12);
-      pos = vec3(cos(angle) * ringRadius, waveY + thickness, sin(angle) * ringRadius);
+      float ringRadius = 0.58 + band * 0.36 + beatExp * 0.48 + spikes * 0.26;
+      float radialWave = sin(angle * (5.0 + band * 3.0) + uTime * 3.0) * (0.04 + uMid * 0.16 + uBass * 0.14) * uDeform;
+      float r = ringRadius + radialWave;
+      float zDepth = norm.z * (0.07 + uBeat * 0.12) + cos(angle * 4.0 + uTime * 2.0) * 0.08 * uTreble;
+      pos = vec3(cos(angle) * r, sin(angle) * r, zDepth);
+      // Gentle 3D tilt so ring depth is visible
+      pos.yz = mat2(cos(0.32), -sin(0.32), sin(0.32), cos(0.32)) * pos.yz;
     } else {
-      // Mode 2: Spiral Galaxy Vortex
-      float armAngle = atan(norm.z, norm.x);
-      float rDist = 0.25 + aRandom * 1.15 + beatExp * 0.55;
-      float spiral = armAngle + rDist * 3.2 - uTime * (0.45 + uBeat * 0.35);
-      float lift = (norm.y) * (0.14 - rDist * 0.06) + sin(rDist * 8.0 - uTime * 3.0) * (0.03 + uTreble * 0.08);
-      pos = vec3(cos(spiral) * rDist, lift + spikes * 0.25, sin(spiral) * rDist);
+      // Mode 2: Spiral Galaxy Vortex (3-arm cosmic spiral tilted toward camera)
+      float armIndex = floor(aRandom * 3.0);
+      float armOffset = armIndex * 2.0943951; // 2*PI / 3 arms
+      float rDist = 0.16 + fract(aRandom * 7.13) * 1.28 + beatExp * 0.45;
+      float spiralAngle = armOffset + rDist * 3.6 - uTime * (0.65 + uBeat * 0.35) + (norm.x * 0.22);
+      float zDepth = norm.z * (0.12 - rDist * 0.05) + sin(rDist * 8.0 - uTime * 3.2) * (0.03 + uTreble * 0.09);
+      pos = vec3(cos(spiralAngle) * rDist, sin(spiralAngle) * rDist, zDepth + spikes * 0.18);
+      // Tilt ~38 deg so spiral arms are clearly visible
+      pos.yz = mat2(cos(0.65), -sin(0.65), sin(0.65), cos(0.65)) * pos.yz;
     }
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
@@ -171,6 +177,7 @@ const grainFragmentShader = `
 
 export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, number, number] }) {
   const pointsRef = useRef<THREE.Points>(null)
+  const matRef = useRef<THREE.ShaderMaterial>(null)
   const settings = useStore((s) => s.settings)
   const { size, viewport } = useThree()
 
@@ -332,7 +339,6 @@ export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, 
     [],
   )
 
-  const visualizerMode = useStore((s) => s.visualizerMode)
   const dynamicColors = useStore((s) => s.dynamicColors)
   const currentTrackArtwork = useStore((s) => s.queue[s.currentIndex]?.artwork)
   const targetPrimary = useRef(new THREE.Vector3(...DEFAULT_THEME_COLORS.primary))
@@ -376,15 +382,31 @@ export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, 
     smoothedMid.current += (rawMid - smoothedMid.current) * Math.min(1.0, delta * 12.0)
     smoothedTreble.current += (rawTreble - smoothedTreble.current) * Math.min(1.0, delta * 12.0)
 
+    const liveMode = useStore.getState().visualizerMode
+    const modeFloat = liveMode === 'ring' ? 1.0 : liveMode === 'vortex' ? 2.0 : 0.0
+
     uniforms.uTime.value += delta * (0.75 + smoothedBeat.current * 0.85) * motion
     uniforms.uBass.value = smoothedBass.current
     uniforms.uMid.value = smoothedMid.current
     uniforms.uTreble.value = smoothedTreble.current
     uniforms.uBeat.value = smoothedBeat.current
     uniforms.uDeform.value = s.deformation
-    uniforms.uMode.value = visualizerMode === 'ring' ? 1.0 : visualizerMode === 'vortex' ? 2.0 : 0.0
+    uniforms.uMode.value = modeFloat
     uniforms.uColorPrimary.value.lerp(targetPrimary.current, Math.min(1.0, delta * 2.5))
     uniforms.uColorDeep.value.lerp(targetDeep.current, Math.min(1.0, delta * 2.5))
+
+    if (matRef.current) {
+      const mu = matRef.current.uniforms
+      mu.uTime.value = uniforms.uTime.value
+      mu.uBass.value = uniforms.uBass.value
+      mu.uMid.value = uniforms.uMid.value
+      mu.uTreble.value = uniforms.uTreble.value
+      mu.uBeat.value = uniforms.uBeat.value
+      mu.uDeform.value = uniforms.uDeform.value
+      mu.uMode.value = modeFloat
+      mu.uColorPrimary.value.copy(uniforms.uColorPrimary.value)
+      mu.uColorDeep.value.copy(uniforms.uColorDeep.value)
+    }
 
     // 7. Interactive touch/cursor rotation with momentum & inertia decay
     if (!isDragging.current) {
@@ -431,6 +453,7 @@ export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, 
         />
       </bufferGeometry>
       <shaderMaterial
+        ref={matRef}
         vertexShader={grainVertexShader}
         fragmentShader={grainFragmentShader}
         uniforms={uniforms}
