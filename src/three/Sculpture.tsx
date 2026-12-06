@@ -119,15 +119,18 @@ const grainVertexShader = `
       // Gentle 3D tilt so ring depth is visible
       pos.yz = mat2(cos(0.32), -sin(0.32), sin(0.32), cos(0.32)) * pos.yz;
     } else {
-      // Mode 2: Spiral Galaxy Vortex (3-arm cosmic spiral tilted toward camera)
+      // Mode 2: Spiral Galaxy Vortex (calm smooth spin + unmistakable radial beat pulse)
       float armIndex = floor(aRandom * 3.0);
       float armOffset = armIndex * 2.0943951; // 2*PI / 3 arms
-      float rDist = 0.16 + fract(aRandom * 7.13) * 1.28 + beatExp * 0.45;
-      float spiralAngle = armOffset + rDist * 3.6 - uTime * (0.65 + uBeat * 0.35) + (norm.x * 0.22);
-      float zDepth = norm.z * (0.12 - rDist * 0.05) + sin(rDist * 8.0 - uTime * 3.2) * (0.03 + uTreble * 0.09);
-      pos = vec3(cos(spiralAngle) * rDist, sin(spiralAngle) * rDist, zDepth + spikes * 0.18);
-      // Tilt ~38 deg so spiral arms are clearly visible
-      pos.yz = mat2(cos(0.65), -sin(0.65), sin(0.65), cos(0.65)) * pos.yz;
+      float baseR = 0.12 + fract(aRandom * 7.13) * 0.92;
+      float rDist = baseR + beatExp * 0.42 + grainBurst * 0.28;
+      // Steady, slow cosmic rotation (never multiply uTime by uBeat so phase never jumps!)
+      float spiralAngle = armOffset + baseR * 3.2 - uTime * 0.22 + (norm.x * 0.16);
+      float beatRipple = sin(baseR * 10.0 - uTime * 2.2) * (0.025 + uBeat * 0.14 + uTreble * 0.06);
+      float zDepth = norm.z * (0.10 - baseR * 0.04) + beatRipple;
+      pos = vec3(cos(spiralAngle) * rDist, sin(spiralAngle) * rDist, zDepth + spikes * 0.15);
+      // Tilt ~36 deg so spiral arms are clearly visible
+      pos.yz = mat2(cos(0.62), -sin(0.62), sin(0.62), cos(0.62)) * pos.yz;
     }
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
