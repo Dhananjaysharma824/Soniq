@@ -1,64 +1,29 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { clsx } from 'clsx'
 import ExperienceCanvas from '@/three/ExperienceCanvas'
 import MusicPlayer from '@/components/MusicPlayer/MusicPlayer'
 import FrequencyAnalyzer from '@/components/VisualizerSettings/FrequencyAnalyzer'
 import SettingsPanel from '@/components/VisualizerSettings/SettingsPanel'
 import QuickSearchModal from '@/components/QuickSearchModal'
+import LyricsModal from '@/components/LyricsModal'
 import { useStore } from '@/store/useStore'
-import { fetchLyrics, type LyricsData } from '@/services/lyricsService'
 
 export default function Experience() {
   const visualizerMode = useStore((s) => s.visualizerMode)
   const setVisualizerMode = useStore((s) => s.setVisualizerMode)
   const dynamicColors = useStore((s) => s.dynamicColors)
   const setDynamicColors = useStore((s) => s.setDynamicColors)
-  const show3DLyrics = useStore((s) => s.show3DLyrics)
-  const setShow3DLyrics = useStore((s) => s.setShow3DLyrics)
   const currentTrack = useStore((s) => s.queue[s.currentIndex])
-  const currentTime = useStore((s) => s.currentTime)
-  const isPlaying = useStore((s) => s.isPlaying)
 
   const [showSettings, setShowSettings] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
-  const [lyricsData, setLyricsData] = useState<LyricsData | null>(null)
+  const [showLyrics, setShowLyrics] = useState(false)
 
   useEffect(() => {
     const handleOpen = () => setShowSearch(true)
     window.addEventListener('open-quick-search', handleOpen)
     return () => window.removeEventListener('open-quick-search', handleOpen)
   }, [])
-
-  useEffect(() => {
-    let active = true
-    if (!currentTrack || !show3DLyrics) {
-      setLyricsData(null)
-      return
-    }
-    fetchLyrics(currentTrack.title, currentTrack.artist, currentTrack.duration)
-      .then((res) => {
-        if (active) setLyricsData(res)
-      })
-      .catch(() => {
-        if (active) setLyricsData(null)
-      })
-    return () => {
-      active = false
-    }
-  }, [currentTrack?.id, show3DLyrics])
-
-  const activeLyricLine = useMemo(() => {
-    if (!lyricsData || !lyricsData.synced || lyricsData.lines.length === 0) return null
-    let current: string | null = null
-    for (let i = 0; i < lyricsData.lines.length; i++) {
-      if (lyricsData.lines[i].time <= currentTime + 0.3) {
-        current = lyricsData.lines[i].text
-      } else {
-        break
-      }
-    }
-    return current
-  }, [lyricsData, currentTime])
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-bg-primary">
@@ -142,15 +107,10 @@ export default function Experience() {
               {dynamicColors ? '🎨 Auto Color' : '🎨 Gold Only'}
             </button>
             <button
-              onClick={() => setShow3DLyrics(!show3DLyrics)}
-              className={clsx(
-                'flex-1 rounded-md border py-1 transition-colors',
-                show3DLyrics
-                  ? 'border-champagne/40 bg-champagne/10 text-champagne'
-                  : 'border-white/[0.06] text-text-secondary hover:text-text-primary',
-              )}
+              onClick={() => setShowLyrics(true)}
+              className="flex-1 rounded-md border border-white/[0.06] py-1 text-text-secondary hover:border-champagne/40 hover:text-champagne transition-colors"
             >
-              {show3DLyrics ? '🎤 3D Lyrics On' : '🎤 Lyrics Off'}
+              🎤 Full Lyrics
             </button>
           </div>
         </div>
@@ -190,14 +150,8 @@ export default function Experience() {
         </div>
       )}
 
-      {/* 3D Floating Synced Lyric Line */}
-      {show3DLyrics && isPlaying && activeLyricLine && (
-        <div className="pointer-events-none absolute bottom-28 md:bottom-24 left-1/2 -translate-x-1/2 z-10 max-w-2xl px-4 text-center">
-          <p className="font-display text-sm sm:text-lg md:text-xl font-medium tracking-wide text-text-primary/95 [text-shadow:_0_2px_16px_rgba(0,0,0,0.95)] transition-all duration-300">
-            {activeLyricLine}
-          </p>
-        </div>
-      )}
+      {/* Full-Screen Lyrics Modal (opens only when clicked) */}
+      <LyricsModal isOpen={showLyrics} onClose={() => setShowLyrics(false)} track={currentTrack} />
 
       {/* Quick Search Modal */}
       <QuickSearchModal isOpen={showSearch} onClose={() => setShowSearch(false)} />

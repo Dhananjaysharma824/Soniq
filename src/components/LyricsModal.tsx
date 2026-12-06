@@ -64,12 +64,12 @@ export default function LyricsModal({
   if (!isOpen || !track) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-2xl p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="relative flex flex-col h-full max-h-[85vh] w-full max-w-2xl rounded-3xl border border-white/[0.1] bg-bg-secondary/95 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex flex-col bg-bg-primary/95 backdrop-blur-3xl animate-in fade-in duration-200">
+      <div className="relative flex flex-col h-full w-full overflow-hidden">
         {/* Ambient Glow from Artwork */}
         {track.artwork && (
           <div
-            className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full opacity-20 blur-3xl"
+            className="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 h-[30rem] w-[30rem] rounded-full opacity-20 blur-[120px]"
             style={{
               backgroundImage: `url(${track.artwork})`,
               backgroundSize: 'cover',
@@ -78,48 +78,51 @@ export default function LyricsModal({
         )}
 
         {/* Header */}
-        <div className="relative z-10 flex items-center justify-between p-4 sm:p-6 border-b border-white/[0.06] bg-bg-secondary/80 backdrop-blur-xl">
-          <div className="flex items-center gap-3 min-w-0">
-            {track.artwork && (
-              <img
-                src={track.artwork}
-                alt=""
-                className="h-11 w-11 rounded-xl object-cover border border-white/[0.08] shadow-md flex-shrink-0"
-              />
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="truncate font-display text-sm sm:text-base font-bold text-text-primary">
-                  {track.title}
-                </h3>
-                {lyricsData?.synced && (
-                  <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[9px] font-mono text-emerald-400 font-semibold flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    SYNCED
-                  </span>
-                )}
+        <div className="relative z-10 border-b border-white/[0.06] bg-bg-primary/70 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4 sm:py-5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {track.artwork && (
+                <img
+                  src={track.artwork}
+                  alt=""
+                  className="h-12 w-12 rounded-xl object-cover border border-white/[0.1] shadow-lg flex-shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="truncate font-display text-base sm:text-lg font-bold text-text-primary">
+                    {track.title}
+                  </h3>
+                  {lyricsData?.synced && (
+                    <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[9px] font-mono text-emerald-400 font-semibold flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      SYNCED
+                    </span>
+                  )}
+                </div>
+                <p className="truncate font-sans text-xs sm:text-sm text-text-secondary mt-0.5">{track.artist}</p>
               </div>
-              <p className="truncate text-xs text-text-secondary mt-0.5">{track.artist}</p>
             </div>
-          </div>
 
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 text-text-secondary hover:text-text-primary hover:bg-white/[0.08] transition-colors"
-            title="Close lyrics"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
+            <button
+              onClick={onClose}
+              className="rounded-full border border-white/[0.08] bg-white/[0.04] p-2.5 text-text-secondary hover:text-text-primary hover:bg-white/[0.1] transition-colors"
+              title="Close full-screen lyrics"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        {/* Lyrics Body */}
+        {/* Full-Screen Lyrics Body */}
         <div
           ref={containerRef}
-          className="relative z-10 flex-1 overflow-y-auto px-6 py-10 sm:px-12 space-y-6 sm:space-y-8 select-none"
+          className="relative z-10 flex-1 overflow-y-auto px-6 py-12 sm:px-10 select-none"
         >
+          <div className="mx-auto max-w-3xl space-y-7 sm:space-y-9">
           {loading && (
             <div className="flex flex-col items-center justify-center h-64 gap-3 text-text-secondary">
               <div className="h-6 w-6 rounded-full border-2 border-champagne border-t-transparent animate-spin" />
@@ -159,24 +162,26 @@ export default function LyricsModal({
                     if (line.time >= 0) seek(line.time)
                   }}
                   className={clsx(
-                    'transition-all duration-300 cursor-pointer font-display leading-relaxed',
+                    'transition-all duration-300 cursor-pointer font-display tracking-tight leading-snug',
                     lyricsData.synced
                       ? isActive
-                        ? 'text-xl sm:text-2xl md:text-3xl font-bold text-champagne scale-[1.02] drop-shadow-[0_0_12px_rgba(197,168,117,0.4)]'
+                        ? 'text-2xl sm:text-3xl md:text-4xl font-bold text-champagne scale-[1.01] drop-shadow-[0_0_16px_rgba(197,168,117,0.45)]'
                         : isPast
-                        ? 'text-base sm:text-lg md:text-xl font-medium text-text-primary/40 hover:text-text-primary/70'
-                        : 'text-base sm:text-lg md:text-xl font-medium text-text-primary/25 hover:text-text-primary/60'
-                      : 'text-base sm:text-lg text-text-primary/80',
+                        ? 'text-lg sm:text-xl md:text-2xl font-medium text-text-primary/40 hover:text-text-primary/75'
+                        : 'text-lg sm:text-xl md:text-2xl font-medium text-text-primary/25 hover:text-text-primary/65'
+                      : 'text-lg sm:text-xl md:text-2xl font-medium text-text-primary/85',
                   )}
                 >
                   {line.text}
                 </div>
               )
             })}
+          </div>
         </div>
 
-        {/* Bottom Playbar Controls within Lyrics Modal */}
-        <div className="relative z-10 flex items-center justify-between px-6 py-4 border-t border-white/[0.06] bg-bg-secondary/90 backdrop-blur-xl">
+        {/* Bottom Playbar Controls within Full-Screen Lyrics */}
+        <div className="relative z-10 border-t border-white/[0.06] bg-bg-primary/85 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <div className="text-[11px] font-mono text-text-secondary/60">
             {lyricsData?.synced ? '💡 Tap any line to jump to that moment' : 'Full Track Lyrics'}
           </div>
@@ -194,6 +199,7 @@ export default function LyricsModal({
               </svg>
             )}
           </button>
+          </div>
         </div>
       </div>
     </div>
