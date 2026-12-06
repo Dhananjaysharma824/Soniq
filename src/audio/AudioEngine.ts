@@ -34,6 +34,8 @@ export class AudioEngine {
   private bassFilter: BiquadFilterNode | null = null
   private midFilter: BiquadFilterNode | null = null
   private trebleFilter: BiquadFilterNode | null = null
+  private pannerNode: StereoPannerNode | null = null
+  private spatialEnabled = false
   private gainNode: GainNode | null = null
   private audioElement: HTMLAudioElement | null = null
   private fftSize: number
@@ -114,6 +116,11 @@ export class AudioEngine {
       this.trebleFilter.gain.value = 0
     }
 
+    if (!this.pannerNode && typeof this.context.createStereoPanner === 'function') {
+      this.pannerNode = this.context.createStereoPanner()
+      this.pannerNode.pan.value = 0
+    }
+
     if (!this.gainNode) {
       this.gainNode = this.context.createGain()
       this.gainNode.gain.value = 0.8
@@ -146,7 +153,12 @@ export class AudioEngine {
         this.analyser.connect(this.bassFilter)
         this.bassFilter.connect(this.midFilter)
         this.midFilter.connect(this.trebleFilter)
-        this.trebleFilter.connect(this.gainNode)
+        if (this.pannerNode) {
+          this.trebleFilter.connect(this.pannerNode)
+          this.pannerNode.connect(this.gainNode)
+        } else {
+          this.trebleFilter.connect(this.gainNode)
+        }
       } catch {
         // MediaElementSource can only be created once per element
       }
@@ -160,6 +172,13 @@ export class AudioEngine {
     if (this.bassFilter) this.bassFilter.gain.value = bassGain
     if (this.midFilter) this.midFilter.gain.value = midGain
     if (this.trebleFilter) this.trebleFilter.gain.value = trebleGain
+  }
+
+  setSpatialAudio(enabled: boolean) {
+    this.spatialEnabled = enabled
+    if (this.pannerNode && !enabled) {
+      this.pannerNode.pan.value = 0
+    }
   }
 
   setEqPreset(preset: 'flat' | 'bass' | 'vocal' | 'treble' | 'electronic' | 'acoustic') {
@@ -322,6 +341,11 @@ export class AudioEngine {
 
     if (this.context.state === 'suspended') {
       this.context.resume().catch(() => {})
+    }
+
+    // Smooth 8D Spatial Audio stereo orbit when enabled
+    if (this.spatialEnabled && this.pannerNode) {
+      this.pannerNode.pan.value = Math.sin(performance.now() * 0.00075) * 0.85
     }
 
     this.analyser.getByteFrequencyData(this.spectrumData as Uint8Array<ArrayBuffer>)

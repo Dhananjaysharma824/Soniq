@@ -8,6 +8,8 @@ import KeyboardShortcutsModal from '@/components/KeyboardShortcutsModal'
 import LyricsModal from '@/components/LyricsModal'
 import EqualizerModal from '@/components/EqualizerModal'
 import NowPlayingModal from '@/components/NowPlayingModal'
+import { extractArtworkColors } from '@/utils/colorExtractor'
+import { downloadStoryCard } from '@/utils/storyCard'
 
 function fmt(s: number) {
   if (!Number.isFinite(s) || s < 0) return '0:00'
@@ -32,6 +34,7 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
   const [showEqModal, setShowEqModal] = useState(false)
   const [showNowPlaying, setShowNowPlaying] = useState(false)
   const [showMiniPlayer, setShowMiniPlayer] = useState(false)
+  const [glowColor, setGlowColor] = useState('#C5A875')
 
   const queue = useStore((s) => s.queue)
   const currentIndex = useStore((s) => s.currentIndex)
@@ -62,14 +65,27 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
   const cycleRepeat = useStore((s) => s.cycleRepeat)
   const addTracks = useStore((s) => s.addTracks)
   const playTrack = useStore((s) => s.playTrack)
+  const moveInQueue = useStore((s) => s.moveInQueue)
   const removeFromQueue = useStore((s) => s.removeFromQueue)
   const clearQueue = useStore((s) => s.clearQueue)
+  const spatialAudio = useStore((s) => s.spatialAudio)
+  const setSpatialAudio = useStore((s) => s.setSpatialAudio)
   const toggleFavourite = useStore((s) => s.toggleFavourite)
   const favourites = useStore((s) => s.favourites)
 
   const track = queue[currentIndex]
   const isExperience = location.pathname === '/experience'
   const isFav = track ? favourites.includes(track.id) : false
+
+  useEffect(() => {
+    let active = true
+    extractArtworkColors(track?.artwork).then((c) => {
+      if (active) setGlowColor(c.accentHex)
+    })
+    return () => {
+      active = false
+    }
+  }, [track?.artwork])
 
   // Keyboard shortcut event listener for '?'
   useEffect(() => {
@@ -319,7 +335,33 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {idx > 0 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          moveInQueue(idx, idx - 1)
+                        }}
+                        className="p-1 rounded text-text-secondary/60 hover:text-champagne hover:bg-white/[0.06] transition-colors text-[11px]"
+                        title="Move up"
+                        aria-label="Move up"
+                      >
+                        ↑
+                      </button>
+                    )}
+                    {idx < queue.length - 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          moveInQueue(idx, idx + 1)
+                        }}
+                        className="p-1 rounded text-text-secondary/60 hover:text-champagne hover:bg-white/[0.06] transition-colors text-[11px]"
+                        title="Move down"
+                        aria-label="Move down"
+                      >
+                        ↓
+                      </button>
+                    )}
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
@@ -357,8 +399,15 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
 
       {/* Main Bar — Permanently Sticky/Fixed to Bottom across all screens */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/[0.08] bg-bg-secondary/95 backdrop-blur-2xl shadow-2xl transition-all duration-300"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/[0.08] bg-bg-secondary/95 backdrop-blur-2xl shadow-2xl transition-all duration-300 overflow-hidden"
       >
+        {/* Dynamic Album-Color Ambient Glow */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20 transition-all duration-700"
+          style={{
+            background: `radial-gradient(circle at 20% 50%, ${glowColor}55 0%, transparent 55%), radial-gradient(circle at 80% 50%, ${glowColor}33 0%, transparent 55%)`,
+          }}
+        />
         <input ref={fileRef} type="file" accept="audio/*" multiple className="hidden" onChange={onUpload} />
 
         {/* Mobile Scrubber Progress Bar */}
@@ -1055,6 +1104,36 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
                     <rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor" />
                   </svg>
                   <span>{showMiniPlayer ? 'Close Mini-Player' : 'Floating Mini-Player'}</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSpatialAudio(!spatialAudio)
+                    showToast(!spatialAudio ? '8D Spatial Audio Enabled' : '8D Spatial Audio Off')
+                    setShowMoreMenu(false)
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-white/[0.08] text-text-secondary hover:text-champagne transition-colors flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>🎧</span>
+                    <span>8D Spatial Audio</span>
+                  </span>
+                  <span className={clsx('font-mono text-[10px]', spatialAudio ? 'text-champagne font-bold' : 'text-text-secondary/50')}>
+                    {spatialAudio ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    setShowMoreMenu(false)
+                    showToast('Generating Story Card...')
+                    await downloadStoryCard(track)
+                    showToast('Story Card PNG downloaded!')
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-white/[0.08] text-text-secondary hover:text-champagne transition-colors flex items-center gap-2"
+                >
+                  <span>📸</span>
+                  <span>Download Story Card</span>
                 </button>
               </>
             )}

@@ -102,6 +102,8 @@ interface MusicState {
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void
   // Queue actions
   addToQueue: (track: Track) => void
+  playNext: (track: Track) => void
+  moveInQueue: (fromIndex: number, toIndex: number) => void
   removeFromQueue: (index: number) => void
   clearQueue: () => void
   // Audio enhancements
@@ -119,6 +121,8 @@ interface MusicState {
   setShow3DLyrics: (v: boolean) => void
   crossfadeSeconds: number
   setCrossfadeSeconds: (sec: number) => void
+  spatialAudio: boolean
+  setSpatialAudio: (v: boolean) => void
   listeningSeconds: number
   playCounts: Record<string, number>
   importLibraryData: (data: { favourites?: string[]; playlists?: Playlist[] }) => { addedFavs: number; addedPlaylists: number }
@@ -261,6 +265,12 @@ export const useStore = create<MusicState>((set, get) => ({
     savePrefs({ crossfadeSeconds: sec })
     set({ crossfadeSeconds: sec })
   },
+  spatialAudio: Boolean(prefs.spatialAudio),
+  setSpatialAudio: (v) => {
+    audioEngine.setSpatialAudio(v)
+    savePrefs({ spatialAudio: v })
+    set({ spatialAudio: v })
+  },
   listeningSeconds: typeof prefs.listeningSeconds === 'number' ? prefs.listeningSeconds : 0,
   playCounts: (prefs.playCounts && typeof prefs.playCounts === 'object') ? prefs.playCounts : {},
   importLibraryData: (data) => {
@@ -362,6 +372,7 @@ export const useStore = create<MusicState>((set, get) => ({
       const vol = get().muted ? 0 : get().volume
       audioEngine.setVolume(vol)
       audioEngine.setEqPreset(get().eqPreset)
+      audioEngine.setSpatialAudio(get().spatialAudio)
       audioEngine.loadSource(track.src)
       el.playbackRate = get().playbackRate
       try {
@@ -710,6 +721,46 @@ export const useStore = create<MusicState>((set, get) => ({
     })
     savePrefs({ queue: nextQueue, currentIndex: nextIdx })
     get().setTracks([track])
+  },
+
+  playNext: (track) => {
+    set((s) => {
+      const idx = s.currentIndex >= 0 ? s.currentIndex + 1 : 0
+      const filtered = s.queue.filter((t) => t.id !== track.id)
+      const insertAt = Math.min(idx, filtered.length)
+      const nextQ = [...filtered.slice(0, insertAt), track, ...filtered.slice(insertAt)]
+      const newCur = s.currentIndex >= 0 ? nextQ.findIndex((t) => t.id === s.queue[s.currentIndex]?.id) : 0
+      savePrefs({ queue: nextQ, currentIndex: newCur >= 0 ? newCur : s.currentIndex })
+      return { queue: nextQ, currentIndex: newCur >= 0 ? newCur : s.currentIndex }
+    })
+    get().setTracks([track])
+  },
+
+  moveInQueue: (fromIndex, toIndex) => {
+    set((s) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= s.queue.length ||
+        toIndex >= s.queue.length ||
+        fromIndex === toIndex
+      ) {
+        return s
+      }
+      const nextQ = [...s.queue]
+      const [item] = nextQ.splice(fromIndex, 1)
+      nextQ.splice(toIndex, 0, item)
+      let nextIdx = s.currentIndex
+      if (s.currentIndex === fromIndex) {
+        nextIdx = toIndex
+      } else if (fromIndex < s.currentIndex && toIndex >= s.currentIndex) {
+        nextIdx = s.currentIndex - 1
+      } else if (fromIndex > s.currentIndex && toIndex <= s.currentIndex) {
+        nextIdx = s.currentIndex + 1
+      }
+      savePrefs({ queue: nextQ, currentIndex: nextIdx })
+      return { queue: nextQ, currentIndex: nextIdx }
+    })
   },
 
   removeFromQueue: (index) => {
