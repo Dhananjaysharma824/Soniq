@@ -1,21 +1,64 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { clsx } from 'clsx'
 import ExperienceCanvas from '@/three/ExperienceCanvas'
 import MusicPlayer from '@/components/MusicPlayer/MusicPlayer'
 import FrequencyAnalyzer from '@/components/VisualizerSettings/FrequencyAnalyzer'
 import SettingsPanel from '@/components/VisualizerSettings/SettingsPanel'
 import QuickSearchModal from '@/components/QuickSearchModal'
 import { useStore } from '@/store/useStore'
+import { fetchLyrics, type LyricsData } from '@/services/lyricsService'
 
 export default function Experience() {
-  const world = useStore((s) => s.world)
+  const visualizerMode = useStore((s) => s.visualizerMode)
+  const setVisualizerMode = useStore((s) => s.setVisualizerMode)
+  const dynamicColors = useStore((s) => s.dynamicColors)
+  const setDynamicColors = useStore((s) => s.setDynamicColors)
+  const show3DLyrics = useStore((s) => s.show3DLyrics)
+  const setShow3DLyrics = useStore((s) => s.setShow3DLyrics)
+  const currentTrack = useStore((s) => s.queue[s.currentIndex])
+  const currentTime = useStore((s) => s.currentTime)
+  const isPlaying = useStore((s) => s.isPlaying)
+
   const [showSettings, setShowSettings] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  const [lyricsData, setLyricsData] = useState<LyricsData | null>(null)
 
   useEffect(() => {
     const handleOpen = () => setShowSearch(true)
     window.addEventListener('open-quick-search', handleOpen)
     return () => window.removeEventListener('open-quick-search', handleOpen)
   }, [])
+
+  useEffect(() => {
+    let active = true
+    if (!currentTrack || !show3DLyrics) {
+      setLyricsData(null)
+      return
+    }
+    fetchLyrics(currentTrack.title, currentTrack.artist, currentTrack.duration)
+      .then((res) => {
+        if (active) setLyricsData(res)
+      })
+      .catch(() => {
+        if (active) setLyricsData(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [currentTrack?.id, show3DLyrics])
+
+  const activeLyricLine = useMemo(() => {
+    if (!lyricsData || !lyricsData.synced || lyricsData.lines.length === 0) return null
+    let current: string | null = null
+    for (let i = 0; i < lyricsData.lines.length; i++) {
+      if (lyricsData.lines[i].time <= currentTime + 0.3) {
+        current = lyricsData.lines[i].text
+      } else {
+        break
+      }
+    }
+    return current
+  }, [lyricsData, currentTime])
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-bg-primary">
@@ -65,6 +108,51 @@ export default function Experience() {
               {showSettings ? 'Hide controls' : 'Tune visualizer'}
             </button>
           </div>
+          {/* 3D Visualizer Mode Switcher + Dynamic Color & 3D Lyrics Toggles */}
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-white/[0.04] p-1">
+            {([
+              { id: 'grains', label: 'Grains' },
+              { id: 'ring', label: 'Ring' },
+              { id: 'vortex', label: 'Vortex' },
+            ] as const).map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setVisualizerMode(m.id)}
+                className={clsx(
+                  'rounded-md py-1 font-mono text-[10px] transition-all',
+                  visualizerMode === m.id
+                    ? 'bg-champagne text-bg-primary font-semibold shadow-sm'
+                    : 'text-text-secondary hover:text-text-primary',
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px] font-mono">
+            <button
+              onClick={() => setDynamicColors(!dynamicColors)}
+              className={clsx(
+                'flex-1 rounded-md border py-1 transition-colors',
+                dynamicColors
+                  ? 'border-champagne/40 bg-champagne/10 text-champagne'
+                  : 'border-white/[0.06] text-text-secondary hover:text-text-primary',
+              )}
+            >
+              {dynamicColors ? '🎨 Auto Color' : '🎨 Gold Only'}
+            </button>
+            <button
+              onClick={() => setShow3DLyrics(!show3DLyrics)}
+              className={clsx(
+                'flex-1 rounded-md border py-1 transition-colors',
+                show3DLyrics
+                  ? 'border-champagne/40 bg-champagne/10 text-champagne'
+                  : 'border-white/[0.06] text-text-secondary hover:text-text-primary',
+              )}
+            >
+              {show3DLyrics ? '🎤 3D Lyrics On' : '🎤 Lyrics Off'}
+            </button>
+          </div>
         </div>
 
         {showSettings && (
@@ -99,6 +187,15 @@ export default function Experience() {
             </div>
             <SettingsPanel />
           </div>
+        </div>
+      )}
+
+      {/* 3D Floating Synced Lyric Line */}
+      {show3DLyrics && isPlaying && activeLyricLine && (
+        <div className="pointer-events-none absolute bottom-28 md:bottom-24 left-1/2 -translate-x-1/2 z-10 max-w-2xl px-4 text-center">
+          <p className="font-display text-sm sm:text-lg md:text-xl font-medium tracking-wide text-text-primary/95 [text-shadow:_0_2px_16px_rgba(0,0,0,0.95)] transition-all duration-300">
+            {activeLyricLine}
+          </p>
         </div>
       )}
 

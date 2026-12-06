@@ -10,6 +10,7 @@ import Worlds from '@/pages/Worlds/Worlds'
 import Library from '@/pages/Library/Library'
 import Profile from '@/pages/Profile/Profile'
 import { useStore } from '@/store/useStore'
+import { demoTracks } from '@/data/demoTracks'
 import { syncUserData } from '@/services/userSync'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 
@@ -43,6 +44,22 @@ export default function App() {
         const prev = raw ? JSON.parse(raw) : {}
         localStorage.setItem('soniq-prefs', JSON.stringify({ ...prev, queue: cleanQueue, currentIndex: nextIdx }))
       } catch {}
+    }
+  }, [])
+
+  useEffect(() => {
+    // Handle shareable ?track=<id> deep-link
+    const params = new URLSearchParams(window.location.search)
+    const sharedTrackId = params.get('track')
+    if (sharedTrackId) {
+      const state = useStore.getState()
+      const found =
+        state.tracks.find((t) => t.id === sharedTrackId) ||
+        demoTracks.find((t) => t.id === sharedTrackId)
+      if (found) {
+        const q = [found, ...demoTracks.filter((t) => t.id !== found.id)]
+        useStore.setState({ queue: q, currentIndex: 0, duration: found.duration || 0 })
+      }
     }
   }, [])
 

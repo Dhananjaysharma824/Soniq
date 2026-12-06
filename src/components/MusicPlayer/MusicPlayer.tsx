@@ -31,6 +31,7 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
   const [showLyricsModal, setShowLyricsModal] = useState(false)
   const [showEqModal, setShowEqModal] = useState(false)
   const [showNowPlaying, setShowNowPlaying] = useState(false)
+  const [showMiniPlayer, setShowMiniPlayer] = useState(false)
 
   const queue = useStore((s) => s.queue)
   const currentIndex = useStore((s) => s.currentIndex)
@@ -164,10 +165,11 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
 
   const handleShare = async () => {
     if (!track) return
+    const shareUrl = `${window.location.origin}/experience?track=${encodeURIComponent(track.id)}`
     const shareData = {
       title: track.title,
       text: `Listening to "${track.title}" by ${track.artist} on SONIQ!`,
-      url: window.location.href,
+      url: shareUrl,
     }
     if (navigator.share) {
       try {
@@ -177,8 +179,8 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
         /* fallback */
       }
     }
-    await navigator.clipboard.writeText(`${track.title} - ${track.artist} on SONIQ`)
-    showToast('Song info copied to clipboard!')
+    await navigator.clipboard.writeText(shareUrl)
+    showToast('Shareable song link copied!')
   }
 
   const formatSleepTimer = (sec: number) => {
@@ -1038,7 +1040,21 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
                     <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
                     <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
                   </svg>
-                  <span>Share Song</span>
+                  <span>Copy Share Link</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setShowMiniPlayer((v) => !v)
+                    setShowMoreMenu(false)
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-white/[0.08] text-text-secondary hover:text-champagne transition-colors flex items-center gap-2"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor" />
+                  </svg>
+                  <span>{showMiniPlayer ? 'Close Mini-Player' : 'Floating Mini-Player'}</span>
                 </button>
               </>
             )}
@@ -1122,6 +1138,57 @@ export default function MusicPlayer({ compact = false }: { compact?: boolean }) 
         track={track}
         onOpenEq={() => setShowEqModal(true)}
       />
+
+      {/* Floating Mini-Player Widget */}
+      {showMiniPlayer && track && (
+        <div className="fixed bottom-24 right-4 z-50 w-64 rounded-2xl border border-white/[0.12] bg-bg-secondary/95 p-3 backdrop-blur-2xl shadow-2xl">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-surface border border-white/[0.08]">
+              {track.artwork ? (
+                <img src={track.artwork} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-champagne text-xs">♫</div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-xs font-semibold text-text-primary">{track.title}</div>
+              <div className="truncate font-sans text-[10px] text-text-secondary">{track.artist}</div>
+            </div>
+            <button
+              onClick={() => setShowMiniPlayer(false)}
+              className="rounded-lg p-1 text-text-secondary hover:text-text-primary text-xs"
+              title="Close Mini-Player"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <button onClick={prev} className="rounded-lg p-1.5 text-text-secondary hover:text-text-primary" title="Previous">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg>
+            </button>
+            <button
+              onClick={togglePlay}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-champagne text-bg-primary shadow-md hover:scale-105 transition-transform"
+              title={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,3 20,12 6,21" /></svg>
+              )}
+            </button>
+            <button onClick={next} className="rounded-lg p-1.5 text-text-secondary hover:text-text-primary" title="Next">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
+            </button>
+            <button
+              onClick={() => navigate('/experience')}
+              className="rounded-full border border-champagne/30 bg-champagne/10 px-2 py-0.5 font-mono text-[9px] text-champagne hover:bg-champagne/20"
+            >
+              3D
+            </button>
+          </div>
+        </div>
+      )}
     </>
   )
 }

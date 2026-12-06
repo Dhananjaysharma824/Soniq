@@ -144,6 +144,12 @@ export default function Profile() {
           {status && <p className="mt-4 text-xs font-mono text-champagne">{status}</p>}
         </section>
 
+        {/* Your Sound Profile (Listening Stats) */}
+        <SoundProfileSection />
+
+        {/* Crossfade & Playback */}
+        <CrossfadeSection />
+
         {/* Active Dimension */}
         <section className="mt-6 rounded-2xl border border-white/[0.06] bg-bg-secondary/40 p-6 md:p-8">
           <h2 className="font-display text-lg font-medium text-text-primary">Active 3D Dimension</h2>
@@ -177,5 +183,95 @@ export default function Profile() {
 
       <MusicPlayer />
     </div>
+  )
+}
+
+function SoundProfileSection() {
+  const listeningSeconds = useStore((s) => s.listeningSeconds)
+  const playCounts = useStore((s) => s.playCounts)
+  const tracks = useStore((s) => s.tracks)
+  const favourites = useStore((s) => s.favourites)
+
+  const mins = Math.floor(listeningSeconds / 60)
+  const hours = Math.floor(mins / 60)
+  const remMins = mins % 60
+  const timeLabel = hours > 0 ? `${hours}h ${remMins}m` : `${mins}m ${Math.floor(listeningSeconds % 60)}s`
+
+  const topTracks = Object.entries(playCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id, count]) => ({ track: tracks.find((t) => t.id === id), count }))
+    .filter((x) => x.track)
+
+  const genreCounts: Record<string, number> = {}
+  for (const [id, count] of Object.entries(playCounts)) {
+    const tr = tracks.find((t) => t.id === id)
+    if (tr?.genre) genreCounts[tr.genre] = (genreCounts[tr.genre] || 0) + count
+  }
+  const topGenre = Object.entries(genreCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Hindi Indie'
+
+  return (
+    <section className="mt-6 rounded-2xl border border-white/[0.06] bg-bg-secondary/40 p-6 md:p-8">
+      <h2 className="font-display text-lg font-medium text-text-primary">Your Sound Profile</h2>
+      <p className="mt-1 text-xs text-text-secondary">
+        Real-time listening stats across your sessions.
+      </p>
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="rounded-xl border border-white/[0.06] bg-surface/60 p-3.5">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-text-secondary">Listening Time</div>
+          <div className="mt-1 font-display text-lg font-semibold text-champagne">{timeLabel}</div>
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-surface/60 p-3.5">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-text-secondary">Top Genre</div>
+          <div className="mt-1 font-display text-lg font-semibold text-text-primary truncate">{topGenre}</div>
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-surface/60 p-3.5">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-text-secondary">Liked Songs</div>
+          <div className="mt-1 font-display text-lg font-semibold text-text-primary">{favourites.length}</div>
+        </div>
+      </div>
+      {topTracks.length > 0 && (
+        <div className="mt-4 space-y-1.5">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-text-secondary">Most Played</div>
+          {topTracks.map(({ track, count }) => (
+            <div key={track!.id} className="flex items-center justify-between rounded-lg bg-white/[0.02] px-3 py-1.5 text-xs">
+              <span className="truncate text-text-primary">{track!.title} — <span className="text-text-secondary">{track!.artist}</span></span>
+              <span className="font-mono text-[10px] text-champagne ml-2">{count} plays</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function CrossfadeSection() {
+  const crossfadeSeconds = useStore((s) => s.crossfadeSeconds)
+  const setCrossfadeSeconds = useStore((s) => s.setCrossfadeSeconds)
+  const options = [0, 2, 3, 5]
+
+  return (
+    <section className="mt-6 rounded-2xl border border-white/[0.06] bg-bg-secondary/40 p-6 md:p-8">
+      <h2 className="font-display text-lg font-medium text-text-primary">Smooth Crossfade</h2>
+      <p className="mt-1 text-xs text-text-secondary">
+        Automatically fade volume smoothly between consecutive tracks.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {options.map((sec) => (
+          <button
+            key={sec}
+            onClick={() => setCrossfadeSeconds(sec)}
+            className={clsx(
+              'rounded-full px-4 py-1.5 font-mono text-xs transition-all',
+              crossfadeSeconds === sec
+                ? 'bg-champagne text-bg-primary font-semibold shadow-md'
+                : 'border border-white/[0.08] bg-surface text-text-secondary hover:text-text-primary',
+            )}
+          >
+            {sec === 0 ? 'Off' : `${sec}s`}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

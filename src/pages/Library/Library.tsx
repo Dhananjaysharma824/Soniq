@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
 import MusicPlayer from '@/components/MusicPlayer/MusicPlayer'
@@ -28,6 +28,9 @@ export default function Library() {
   const renamePlaylist = useStore((s) => s.renamePlaylist)
   const deletePlaylist = useStore((s) => s.deletePlaylist)
   const removeTrackFromPlaylist = useStore((s) => s.removeTrackFromPlaylist)
+  const importLibraryData = useStore((s) => s.importLibraryData)
+  const importRef = useRef<HTMLInputElement>(null)
+  const [backupMsg, setBackupMsg] = useState<string | null>(null)
 
   const [activeTab, setActiveTab] = useState<'favourites' | 'playlists' | 'recent'>('favourites')
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(playlists[0]?.id ?? null)
@@ -128,13 +131,70 @@ export default function Library() {
             ))}
           </div>
 
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-champagne/40 bg-champagne/10 px-4 py-1.5 text-xs font-medium text-champagne hover:bg-champagne/20 transition-colors"
-          >
-            <span>+ New Playlist</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                const payload = { favourites, playlists, exportedAt: new Date().toISOString() }
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+                const url = URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url
+                a.download = 'soniq-library-backup.json'
+                a.click()
+                URL.revokeObjectURL(url)
+                setBackupMsg('Library exported!')
+                setTimeout(() => setBackupMsg(null), 2500)
+              }}
+              className="rounded-full border border-white/[0.1] bg-bg-secondary/60 px-3 py-1.5 text-[11px] font-sans text-text-secondary hover:text-text-primary hover:border-white/25 transition-colors"
+              title="Export Favorites & Playlists as JSON"
+            >
+              Export JSON
+            </button>
+            <button
+              onClick={() => importRef.current?.click()}
+              className="rounded-full border border-white/[0.1] bg-bg-secondary/60 px-3 py-1.5 text-[11px] font-sans text-text-secondary hover:text-text-primary hover:border-white/25 transition-colors"
+              title="Import Favorites & Playlists from JSON"
+            >
+              Import JSON
+            </button>
+            <input
+              ref={importRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (!file) return
+                const reader = new FileReader()
+                reader.onload = () => {
+                  try {
+                    const parsed = JSON.parse(String(reader.result || '{}'))
+                    const res = importLibraryData(parsed)
+                    setBackupMsg(`Imported ${res.addedFavs} likes & ${res.addedPlaylists} playlists`)
+                    setTimeout(() => setBackupMsg(null), 3500)
+                  } catch {
+                    setBackupMsg('Invalid backup JSON file')
+                    setTimeout(() => setBackupMsg(null), 3000)
+                  }
+                }
+                reader.readAsText(file)
+                e.target.value = ''
+              }}
+            />
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-champagne/40 bg-champagne/10 px-4 py-1.5 text-xs font-medium text-champagne hover:bg-champagne/20 transition-colors"
+            >
+              <span>+ New Playlist</span>
+            </button>
+          </div>
         </div>
+
+        {backupMsg && (
+          <div className="mt-3 rounded-xl border border-champagne/30 bg-champagne/10 px-4 py-2 text-xs font-mono text-champagne">
+            {backupMsg}
+          </div>
+        )}
 
         {/* Modal: New Playlist */}
         {showCreateModal && (

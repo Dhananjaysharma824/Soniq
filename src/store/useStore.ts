@@ -110,6 +110,18 @@ interface MusicState {
   sleepTimerRemaining: number | null
   setSleepTimer: (minutes: number | null) => void
   decrementSleepTimer: () => void
+  // New Experience & Personalization features
+  visualizerMode: 'grains' | 'ring' | 'vortex'
+  setVisualizerMode: (mode: 'grains' | 'ring' | 'vortex') => void
+  dynamicColors: boolean
+  setDynamicColors: (v: boolean) => void
+  show3DLyrics: boolean
+  setShow3DLyrics: (v: boolean) => void
+  crossfadeSeconds: number
+  setCrossfadeSeconds: (sec: number) => void
+  listeningSeconds: number
+  playCounts: Record<string, number>
+  importLibraryData: (data: { favourites?: string[]; playlists?: Playlist[] }) => { addedFavs: number; addedPlaylists: number }
 }
 
 const defaultSettings: VisualizerSettings = {
@@ -229,6 +241,62 @@ export const useStore = create<MusicState>((set, get) => ({
     }
   },
   world: 'space',
+  visualizerMode: (prefs.visualizerMode as 'grains' | 'ring' | 'vortex') || 'grains',
+  setVisualizerMode: (mode) => {
+    savePrefs({ visualizerMode: mode })
+    set({ visualizerMode: mode })
+  },
+  dynamicColors: prefs.dynamicColors !== undefined ? Boolean(prefs.dynamicColors) : true,
+  setDynamicColors: (v) => {
+    savePrefs({ dynamicColors: v })
+    set({ dynamicColors: v })
+  },
+  show3DLyrics: prefs.show3DLyrics !== undefined ? Boolean(prefs.show3DLyrics) : true,
+  setShow3DLyrics: (v) => {
+    savePrefs({ show3DLyrics: v })
+    set({ show3DLyrics: v })
+  },
+  crossfadeSeconds: typeof prefs.crossfadeSeconds === 'number' ? prefs.crossfadeSeconds : 0,
+  setCrossfadeSeconds: (sec) => {
+    savePrefs({ crossfadeSeconds: sec })
+    set({ crossfadeSeconds: sec })
+  },
+  listeningSeconds: typeof prefs.listeningSeconds === 'number' ? prefs.listeningSeconds : 0,
+  playCounts: (prefs.playCounts && typeof prefs.playCounts === 'object') ? prefs.playCounts : {},
+  importLibraryData: (data) => {
+    let addedFavs = 0
+    let addedPlaylists = 0
+    set((s) => {
+      const nextFavs = [...s.favourites]
+      if (Array.isArray(data.favourites)) {
+        for (const id of data.favourites) {
+          if (typeof id === 'string' && !nextFavs.includes(id)) {
+            nextFavs.push(id)
+            addedFavs++
+          }
+        }
+      }
+      const nextPlaylists = [...s.playlists]
+      const existingNames = new Set(nextPlaylists.map((p) => p.name.toLowerCase()))
+      if (Array.isArray(data.playlists)) {
+        for (const pl of data.playlists) {
+          if (pl && pl.name && Array.isArray(pl.trackIds) && !existingNames.has(pl.name.toLowerCase())) {
+            nextPlaylists.push({
+              id: `pl-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: pl.name,
+              trackIds: pl.trackIds.filter((id) => typeof id === 'string'),
+              createdAt: pl.createdAt || Date.now(),
+            })
+            existingNames.add(pl.name.toLowerCase())
+            addedPlaylists++
+          }
+        }
+      }
+      savePrefs({ favourites: nextFavs, playlists: nextPlaylists })
+      return { favourites: nextFavs, playlists: nextPlaylists }
+    })
+    return { addedFavs, addedPlaylists }
+  },
   settings: { ...defaultSettings, ...(prefs.settings ?? {}) },
   analysisRef: null,
   setAnalysisRef: (ref) => set({ analysisRef: ref }),
@@ -307,9 +375,14 @@ export const useStore = create<MusicState>((set, get) => ({
       }
     }
 
-    // Also store track into tracks library if not already present
+    // Also store track into tracks library if not already present & record play stats
     get().setTracks([track])
     get().addToRecentlyPlayed(track.id)
+    set((s) => {
+      const nextCounts = { ...s.playCounts, [track.id]: (s.playCounts[track.id] || 0) + 1 }
+      savePrefs({ playCounts: nextCounts })
+      return { playCounts: nextCounts }
+    })
   },
 
   playTrackDirect: (track: Track) => {
@@ -676,9 +749,37 @@ export const useStore = create<MusicState>((set, get) => ({
 }))
 
 // Connect AudioEngine callbacks directly to Store
+let lastStatsSave = 0
 audioEngine.onTimeUpdate = (currentTime, duration) => {
-  useStore.getState().setCurrentTime(currentTime)
-  if (duration > 0) useStore.getState().setDuration(duration)
+  const st = useStore.getState()
+  st.setCurrentTime(currentTime)
+  if (duration > 0) st.setDuration(duration)
+
+  // Smooth crossfade volume envelope when enabled
+  if (st.crossfadeSeconds > 0 && !st.muted && duration > st.crossfadeSeconds + 2) {
+    const fade = st.crossfadeSeconds
+    const baseVol = st.volume
+    if (currentTime < Math.min(fade, 2.5)) {
+      const factor = Math.max(0.05, currentTime / Math.min(fade, 2.5))
+      audioEngine.setVolume(baseVol * factor)
+    } else if (duration - currentTime < fade) {
+      const factor = Math.max(0.05, (duration - currentTime) / fade)
+      audioEngine.setVolume(baseVol * factor)
+    } else {
+      audioEngine.setVolume(baseVol)
+    }
+  }
+
+  // Track listening time stats (persist every ~5s)
+  if (st.isPlaying) {
+    const nextSec = st.listeningSeconds + 0.12
+    useStore.setState({ listeningSeconds: nextSec })
+    const now = Date.now()
+    if (now - lastStatsSave > 5000) {
+      lastStatsSave = now
+      savePrefs({ listeningSeconds: Math.floor(nextSec) })
+    }
+  }
 }
 audioEngine.onPlayState = (isPlaying) => {
   useStore.getState().setPlaying(isPlaying)

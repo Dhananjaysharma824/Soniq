@@ -3,8 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { audioEngine } from '@/audio/AudioEngine'
 import { useStore } from '@/store/useStore'
+import { DEFAULT_THEME_COLORS, extractArtworkColors } from '@/utils/colorExtractor'
 
-// Custom GLSL Shaders for the Audio-Reactive Spiked Grains Sphere
+// Custom GLSL Shaders for the Audio-Reactive Spiked Grains Sphere / Ring / Vortex
 const grainVertexShader = `
   uniform float uTime;
   uniform float uBass;
@@ -13,6 +14,9 @@ const grainVertexShader = `
   uniform float uBeat;
   uniform float uDeform;
   uniform float uPixelRatio;
+  uniform float uMode;
+  uniform vec3 uColorPrimary;
+  uniform vec3 uColorDeep;
 
   attribute float aSize;
   attribute float aRandom;
@@ -97,11 +101,28 @@ const grainVertexShader = `
     float grainRipple = sin(norm.y * 16.0 + uTime * 5.0) * cos(norm.x * 16.0 + uTime * 4.0) * (uTreble * 0.045 + uMid * 0.03);
 
     float totalDisp = beatExp + grainBurst + spikes + idleBreathe + grainRipple;
-    pos += norm * totalDisp;
 
-    // Tangential particle vortex swirl during high energy drops
-    float swirl = (uBeat * 0.28 + uBass * 0.16) * n1 * length(pos.xy);
-    pos.xz = mat2(cos(swirl), -sin(swirl), sin(swirl), cos(swirl)) * pos.xz;
+    if (uMode < 0.5) {
+      // Mode 0: Audio-Reactive Spiked Grains Sphere (default)
+      pos += norm * totalDisp;
+      float swirl = (uBeat * 0.28 + uBass * 0.16) * n1 * length(pos.xy);
+      pos.xz = mat2(cos(swirl), -sin(swirl), sin(swirl), cos(swirl)) * pos.xz;
+    } else if (uMode < 1.5) {
+      // Mode 1: Concentric Orbital Audio Rings
+      float angle = atan(norm.z, norm.x) + uTime * (0.25 + aRandom * 0.2);
+      float band = floor(aRandom * 3.0);
+      float ringRadius = 0.72 + band * 0.34 + beatExp * 0.75 + spikes * 0.45;
+      float waveY = sin(angle * (4.0 + band * 2.0) + uTime * 2.4) * (0.06 + uMid * 0.22 + uBass * 0.18) * uDeform;
+      float thickness = (norm.y) * (0.08 + uBeat * 0.12);
+      pos = vec3(cos(angle) * ringRadius, waveY + thickness, sin(angle) * ringRadius);
+    } else {
+      // Mode 2: Spiral Galaxy Vortex
+      float armAngle = atan(norm.z, norm.x);
+      float rDist = 0.25 + aRandom * 1.15 + beatExp * 0.55;
+      float spiral = armAngle + rDist * 3.2 - uTime * (0.45 + uBeat * 0.35);
+      float lift = (norm.y) * (0.14 - rDist * 0.06) + sin(rDist * 8.0 - uTime * 3.0) * (0.03 + uTreble * 0.08);
+      pos = vec3(cos(spiral) * rDist, lift + spikes * 0.25, sin(spiral) * rDist);
+    }
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -112,9 +133,9 @@ const grainVertexShader = `
     gl_PointSize = (pSize * uPixelRatio * 75.0) / -mvPosition.z;
     gl_PointSize = clamp(gl_PointSize, 0.8, 3.2);
 
-    // 7. Rich Cosmic Sand Palette (Deep Bronze Body, Warm Golden Amber Grains, Incandescent Ivory Spikes)
-    vec3 deepBronze = vec3(0.24, 0.16, 0.08);
-    vec3 goldenSand = vec3(0.86, 0.68, 0.38);
+    // 7. Dynamic Album-Synced Cosmic Sand Palette (defaults to Deep Bronze + Golden Sand + Ivory)
+    vec3 deepBronze = uColorDeep;
+    vec3 goldenSand = uColorPrimary;
     vec3 brightIvory = vec3(1.0, 0.98, 0.92);
 
     vec3 c = mix(deepBronze, goldenSand, 0.45 + aRandom * 0.55);
@@ -304,9 +325,35 @@ export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, 
       uBeat: { value: 0 },
       uDeform: { value: 1.35 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uMode: { value: 0 },
+      uColorPrimary: { value: new THREE.Vector3(...DEFAULT_THEME_COLORS.primary) },
+      uColorDeep: { value: new THREE.Vector3(...DEFAULT_THEME_COLORS.deep) },
     }),
     [],
   )
+
+  const visualizerMode = useStore((s) => s.visualizerMode)
+  const dynamicColors = useStore((s) => s.dynamicColors)
+  const currentTrackArtwork = useStore((s) => s.queue[s.currentIndex]?.artwork)
+  const targetPrimary = useRef(new THREE.Vector3(...DEFAULT_THEME_COLORS.primary))
+  const targetDeep = useRef(new THREE.Vector3(...DEFAULT_THEME_COLORS.deep))
+
+  useEffect(() => {
+    let active = true
+    if (!dynamicColors) {
+      targetPrimary.current.set(...DEFAULT_THEME_COLORS.primary)
+      targetDeep.current.set(...DEFAULT_THEME_COLORS.deep)
+      return
+    }
+    extractArtworkColors(currentTrackArtwork).then((colors) => {
+      if (!active) return
+      targetPrimary.current.set(...colors.primary)
+      targetDeep.current.set(...colors.deep)
+    })
+    return () => {
+      active = false
+    }
+  }, [currentTrackArtwork, dynamicColors])
 
   useFrame((_state, delta) => {
     const a = audioEngine.analysis
@@ -335,6 +382,9 @@ export default function Sculpture({ scale = 1, position = [0, 0, 0] as [number, 
     uniforms.uTreble.value = smoothedTreble.current
     uniforms.uBeat.value = smoothedBeat.current
     uniforms.uDeform.value = s.deformation
+    uniforms.uMode.value = visualizerMode === 'ring' ? 1.0 : visualizerMode === 'vortex' ? 2.0 : 0.0
+    uniforms.uColorPrimary.value.lerp(targetPrimary.current, Math.min(1.0, delta * 2.5))
+    uniforms.uColorDeep.value.lerp(targetDeep.current, Math.min(1.0, delta * 2.5))
 
     // 7. Interactive touch/cursor rotation with momentum & inertia decay
     if (!isDragging.current) {

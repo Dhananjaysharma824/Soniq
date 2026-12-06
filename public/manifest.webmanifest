@@ -1,0 +1,17 @@
+{
+  "name": "SONIQ — 3D Audio Experience",
+  "short_name": "SONIQ",
+  "description": "Free high-fidelity 3D audio-reactive music experience.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080909",
+  "theme_color": "#08090B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

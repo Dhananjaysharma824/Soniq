@@ -286,6 +286,66 @@ export default function Discover() {
           </div>
         </section>
 
+        {/* Mood / Vibe Radio Mixes (1-Click Full-Length Queues) */}
+        <section className="mt-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-secondary">
+              Instant Vibe Radio Mixes
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              {
+                name: 'Late Night Indie',
+                sub: 'Navjot Ahuja • Anuv Jain • Local Train',
+                match: (t: Track) => t.genre === 'Hindi Indie' || t.artist.includes('Navjot') || t.artist.includes('Anuv'),
+                grad: 'from-[#1a1625] to-[#0f131f] border-champagne/25',
+              },
+              {
+                name: 'DHH Gym Hype',
+                sub: 'Seedhe Maut • KR$NA • Talha Anjum',
+                match: (t: Track) => t.genre === 'Desi Hip-Hop',
+                grad: 'from-[#241315] to-[#121014] border-red-400/20',
+              },
+              {
+                name: 'Arijit & Bollywood Soul',
+                sub: 'Arijit • Rahman • Shershaah',
+                match: (t: Track) => t.genre === 'Bollywood',
+                grad: 'from-[#161c24] to-[#0e1117] border-sky-400/20',
+              },
+              {
+                name: 'Punjabi Drive',
+                sub: 'Karan Aujla • Diljit • Shubh • AP',
+                match: (t: Track) => t.genre === 'Punjabi',
+                grad: 'from-[#1f1a12] to-[#11100d] border-amber-400/25',
+              },
+            ].map((mix) => (
+              <button
+                key={mix.name}
+                onClick={() => {
+                  const list = demoTracks.filter(mix.match)
+                  if (list.length > 0) {
+                    useStore.setState({ queue: list, currentIndex: 0 })
+                    useStore.getState().playTrack(0, list)
+                  }
+                }}
+                className={clsx(
+                  'group text-left rounded-xl border bg-gradient-to-br p-3 transition-all hover:scale-[1.01] hover:border-champagne/60 shadow-lg',
+                  mix.grad,
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-xs sm:text-sm font-semibold text-text-primary group-hover:text-champagne transition-colors">
+                    {mix.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-champagne">▶ Mix</span>
+                </div>
+                <p className="mt-1 truncate font-sans text-[10px] text-text-secondary">{mix.sub}</p>
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Sticky Search & Category Header */}
         <div className="sticky top-[56px] sm:top-[62px] z-30 -mx-6 px-6 sm:-mx-10 sm:px-10 py-3 mt-6 bg-bg-primary/95 backdrop-blur-2xl border-b border-white/[0.06] shadow-md transition-all">
           {/* Search Input Bar */}
