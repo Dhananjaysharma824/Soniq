@@ -124,8 +124,13 @@ export default function Home() {
             <Link
               to="/experience"
               onClick={() => {
-                if (!isPlaying && queue.length) useStore.getState().playTrack(0)
-                else togglePlay()
+                const st = useStore.getState()
+                if (st.isPlaying) return // Already playing — continue seamlessly without restarting or pausing
+                if (st.currentIndex >= 0 && st.currentTime > 0) {
+                  st.togglePlay()
+                } else if (st.queue.length > 0) {
+                  st.playTrack(st.currentIndex >= 0 ? st.currentIndex : 0)
+                }
               }}
               className="rounded-full bg-text-primary px-7 py-3 font-display text-[12px] font-semibold tracking-wide text-bg-primary transition-all duration-200 hover:bg-white hover:scale-[1.02] shadow-xl"
             >
