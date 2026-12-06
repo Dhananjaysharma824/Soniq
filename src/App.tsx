@@ -10,7 +10,6 @@ import Worlds from '@/pages/Worlds/Worlds'
 import Library from '@/pages/Library/Library'
 import Profile from '@/pages/Profile/Profile'
 import { useStore } from '@/store/useStore'
-import { demoTracks } from '@/data/demoTracks'
 import { syncUserData } from '@/services/userSync'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 
@@ -27,11 +26,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    // Purge any legacy demo tracks or broken soundhelix tracks from queue
-    const demoIds = new Set(demoTracks.map((t) => t.id))
+    // Purge only broken soundhelix or 30-second itunes preview URLs from queue
     const currentQueue = useStore.getState().queue
     const cleanQueue = currentQueue.filter(
-      (t) => !demoIds.has(t.id) && !t.src?.includes('soundhelix.com') && !t.src?.includes('wikivky/musicplayer'),
+      (t) => !t.src?.includes('soundhelix.com') && !t.src?.includes('itunes.apple.com'),
     )
     if (cleanQueue.length !== currentQueue.length) {
       const nextIdx = cleanQueue.length > 0 ? Math.min(useStore.getState().currentIndex, cleanQueue.length - 1) : -1

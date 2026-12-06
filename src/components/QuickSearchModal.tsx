@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import clsx from 'clsx'
 import { searchTracks, type JamendoTrack } from '@/services/jamendoApi'
 import { useStore, type Track } from '@/store/useStore'
+import { demoTracks } from '@/data/demoTracks'
 import AddToPlaylistModal from '@/components/AddToPlaylistModal'
 
 function mapTrack(jt: JamendoTrack): Track {
@@ -40,24 +41,49 @@ export default function QuickSearchModal({ isOpen, onClose }: { isOpen: boolean;
 
   useEffect(() => {
     if (!isOpen) return
-    const term = query.trim() || 'Bollywood Top Hits'
+    const rawQ = query.trim()
+    const qLower = rawQ.toLowerCase()
+    const term = rawQ || 'Bollywood Top Hits'
     let active = true
+
+    // Match curated full-length local catalog immediately (prioritizes Aankhein, Khat, etc.)
+    const localMatches = demoTracks.filter((t) => {
+      if (!qLower) return true
+      return (
+        t.title.toLowerCase().includes(qLower) ||
+        t.artist.toLowerCase().includes(qLower) ||
+        (t.album && t.album.toLowerCase().includes(qLower)) ||
+        (t.genre && t.genre.toLowerCase().includes(qLower))
+      )
+    })
+
+    // Show local matches immediately while fetching live API results
+    setResults(localMatches.slice(0, 20))
 
     const fetchSongs = async () => {
       setLoading(true)
       try {
         const res = await searchTracks(term, 20, 0)
-        if (active && res) {
-          setResults(res.map(mapTrack))
+        if (active) {
+          const apiMapped = (res || []).map(mapTrack)
+          const seen = new Set<string>()
+          const merged: Track[] = []
+          for (const t of [...localMatches, ...apiMapped]) {
+            if (!seen.has(t.id)) {
+              seen.add(t.id)
+              merged.push(t)
+            }
+          }
+          setResults(merged.slice(0, 30))
         }
       } catch {
-        if (active) setResults([])
+        if (active) setResults(localMatches.slice(0, 20))
       } finally {
         if (active) setLoading(false)
       }
     }
 
-    const t = setTimeout(fetchSongs, 250)
+    const t = setTimeout(fetchSongs, 200)
     return () => {
       active = false
       clearTimeout(t)
