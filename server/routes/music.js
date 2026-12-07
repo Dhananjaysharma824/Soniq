@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { searchFullSongs } from '../saavnService.js'
+import { searchFullSongs, getFreshDiscoverFeed } from '../saavnService.js'
 
 const router = Router()
 const JAMENDO_BASE = 'https://api.jamendo.com/v3.0'
@@ -118,11 +118,9 @@ router.get('/search', async (req, res) => {
 router.get('/popular', async (req, res) => {
   const { limit = 40, offset = 0 } = req.query
 
-  // 1. Trending Full-Length Bollywood & Global charts
+  // Live Auto-Discovered New Releases, Trending & Underrated Indie Artists (Full-Length Only)
   try {
-    const trendingQueries = ['Bollywood top hits', 'Arijit Singh', 'Pritam', 'Trending Indian Music']
-    const pick = trendingQueries[Math.floor(Math.random() * trendingQueries.length)]
-    const fullSongs = await searchFullSongs(pick, Number(limit) || 40, Number(offset) || 0)
+    const fullSongs = await getFreshDiscoverFeed(Number(limit) || 40, Number(offset) || 0)
     if (fullSongs && fullSongs.length > 0) {
       return res.json({
         headers: { status: 'success', code: 0, results_count: fullSongs.length },
@@ -130,7 +128,7 @@ router.get('/popular', async (req, res) => {
       })
     }
   } catch (err) {
-    console.warn('Full songs trending failed, trying fallback:', err.message)
+    console.warn('Fresh discover feed failed:', err.message)
   }
 
   // No 30-second iTunes preview fallback; return empty if upstream unavailable

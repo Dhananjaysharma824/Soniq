@@ -14,6 +14,7 @@ import { demoTracks } from '@/data/demoTracks'
 
 const CATEGORIES = [
   { label: 'All Library', query: '' },
+  { label: '🆕 Fresh & Underrated (Auto)', query: '__auto_fresh__' },
   { label: '✨ Navjot Ahuja', query: 'Navjot Ahuja' },
   { label: '🔥 Seedhe Maut & DHH', query: 'Seedhe Maut' },
   { label: '🌿 Anuv Jain & Indie', query: 'Anuv Jain' },
@@ -128,7 +129,7 @@ export default function Discover() {
       setHasMore(true)
       try {
         let results: JamendoTrack[] = []
-        if (term) {
+        if (term && term !== '__auto_fresh__') {
           results = await searchTracks(term, 40, 0)
         } else {
           results = await getPopularTracks(40, 0)
@@ -205,7 +206,11 @@ export default function Discover() {
       const seen = new Set<string>()
       const combined: Track[] = []
       // In default "All Library" view, show priority curated catalog (Aankhein, Khat, etc.) first
-      const ordered = !q && !activeCategory.query ? [...filteredLocal, ...apiTracks] : [...apiTracks, ...filteredLocal]
+      const ordered = !q && !activeCategory.query
+        ? [...filteredLocal, ...apiTracks]
+        : activeCategory.query === '__auto_fresh__'
+          ? apiTracks
+          : [...apiTracks, ...filteredLocal]
       for (const t of ordered) {
         if (!seen.has(t.id)) {
           seen.add(t.id)

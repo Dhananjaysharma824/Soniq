@@ -10,11 +10,13 @@ function musicApiDevPlugin(): Plugin {
         if (req.url && (req.url.startsWith('/api/music/search') || req.url.startsWith('/api/music/popular'))) {
           try {
             const parsed = new URL(req.url, 'http://localhost:5173')
-            const q = parsed.searchParams.get('q') || 'Bollywood Top Hits'
+            const q = parsed.searchParams.get('q') || ''
             const limit = Number(parsed.searchParams.get('limit')) || 40
             const offset = Number(parsed.searchParams.get('offset')) || 0
-            const { searchFullSongs } = await import('./server/saavnService.js')
-            const songs = await searchFullSongs(q, limit, offset)
+            const { searchFullSongs, getFreshDiscoverFeed } = await import('./server/saavnService.js')
+            const songs = req.url.startsWith('/api/music/popular') || !q
+              ? await getFreshDiscoverFeed(limit, offset)
+              : await searchFullSongs(q, limit, offset)
             res.setHeader('Content-Type', 'application/json')
             res.setHeader('Access-Control-Allow-Origin', '*')
             res.end(
