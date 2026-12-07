@@ -240,8 +240,8 @@ export default function Discover() {
   }
 
   return (
-    <div className="min-h-screen bg-bg-primary pb-32">
-      <main className="mx-auto max-w-7xl px-6 pt-20 sm:pt-24 pb-12 md:px-10">
+    <div className="min-h-screen w-full overflow-x-clip bg-bg-primary pb-32">
+      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-20 sm:pt-24 pb-12 md:px-10">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -264,7 +264,7 @@ export default function Discover() {
         </motion.div>
 
         {/* Featured Artists Circular Spotlight */}
-        <section className="mt-6 -mx-2 px-2 overflow-x-auto scrollbar-none pb-2">
+        <section className="mt-6 w-full overflow-x-auto scrollbar-none pb-2">
           <div className="flex items-center gap-3 sm:gap-4 min-w-max">
             {FEATURED_ARTISTS.map((artist) => (
               <button
@@ -335,15 +335,15 @@ export default function Discover() {
                   }
                 }}
                 className={clsx(
-                  'group text-left rounded-xl border bg-gradient-to-br p-3 transition-all hover:scale-[1.01] hover:border-champagne/60 shadow-lg',
+                  'group min-w-0 w-full text-left rounded-xl border bg-gradient-to-br p-3 transition-all hover:scale-[1.01] hover:border-champagne/60 shadow-lg overflow-hidden',
                   mix.grad,
                 )}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-xs sm:text-sm font-semibold text-text-primary group-hover:text-champagne transition-colors">
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <span className="truncate font-display text-xs sm:text-sm font-semibold text-text-primary group-hover:text-champagne transition-colors">
                     {mix.name}
                   </span>
-                  <span className="text-[10px] font-mono text-champagne">▶ Mix</span>
+                  <span className="flex-shrink-0 text-[10px] font-mono text-champagne">▶ Mix</span>
                 </div>
                 <p className="mt-1 truncate font-sans text-[10px] text-text-secondary">{mix.sub}</p>
               </button>
@@ -352,7 +352,7 @@ export default function Discover() {
         </section>
 
         {/* Sticky Search & Category Header */}
-        <div className="sticky top-[56px] sm:top-[62px] z-30 -mx-6 px-6 sm:-mx-10 sm:px-10 py-3 mt-6 bg-bg-primary/95 backdrop-blur-2xl border-b border-white/[0.06] shadow-md transition-all">
+        <div className="sticky top-[56px] sm:top-[62px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 py-3 mt-6 bg-bg-primary/95 backdrop-blur-2xl border-b border-white/[0.06] shadow-md transition-all">
           {/* Search Input Bar */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full max-w-xl">
