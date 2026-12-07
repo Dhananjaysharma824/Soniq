@@ -49,6 +49,16 @@ export const demoTracks: Track[] = [
     src: 'https://aac.saavncdn.com/479/c99d6d328734f0f034f08a7afc40fe30_320.mp4',
     artwork: 'https://c.saavncdn.com/479/Khat-Hindi-2025-20251130113423-500x500.jpg',
   },
+  {
+    id: 'track-tum-se-tum-tak-niyam',
+    title: 'Tum Se Tum Tak',
+    artist: 'Niyam',
+    album: 'Tum Se Tum Tak',
+    duration: 157,
+    genre: 'Hindi Indie',
+    src: 'https://aac.saavncdn.com/236/1fd0f10f049b77b6aff97a04da60f88e_320.mp4',
+    artwork: 'https://c.saavncdn.com/236/Tum-Se-Tum-Tak-Hindi-2026-20261009224746-500x500.jpg',
+  },
 
   // ─── SEEDHE MAUT & DHH (DESI HIP-HOP) ───
   {
