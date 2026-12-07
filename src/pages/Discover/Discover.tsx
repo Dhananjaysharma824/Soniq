@@ -264,8 +264,8 @@ export default function Discover() {
         </motion.div>
 
         {/* Featured Artists Circular Spotlight */}
-        <section className="mt-6 w-full overflow-x-auto scrollbar-none pb-2">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-max">
+        <section className="mt-6 w-full max-w-full overflow-x-auto scrollbar-none pb-2">
+          <div className="flex items-center gap-3 sm:gap-4 w-max">
             {FEATURED_ARTISTS.map((artist) => (
               <button
                 key={artist.name}
@@ -352,7 +352,7 @@ export default function Discover() {
         </section>
 
         {/* Sticky Search & Category Header */}
-        <div className="sticky top-[56px] sm:top-[62px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 py-3 mt-6 bg-bg-primary/95 backdrop-blur-2xl border-b border-white/[0.06] shadow-md transition-all">
+        <div className="sticky top-[56px] sm:top-[62px] z-30 w-full py-3 mt-6 bg-bg-primary/95 backdrop-blur-2xl border-b border-white/[0.06] shadow-md transition-all">
           {/* Search Input Bar */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full max-w-xl">
@@ -584,7 +584,7 @@ export default function Discover() {
                 <div
                   key={t.id}
                   className={clsx(
-                    'group flex items-center justify-between gap-3 rounded-2xl border p-2.5 sm:p-3 transition-all duration-200',
+                    'group min-w-0 w-full overflow-hidden flex items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border p-2.5 sm:p-3 transition-all duration-200',
                     isCurrent
                       ? 'border-champagne/60 bg-surface/90 shadow-xl'
                       : 'border-white/[0.05] bg-bg-secondary/40 hover:border-white/[0.12] hover:bg-surface/50',
