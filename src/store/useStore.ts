@@ -160,7 +160,7 @@ function savePrefs(partial: Record<string, unknown>) {
   }
 }
 
-const CATALOG_VERSION = 4
+const CATALOG_VERSION = 5
 const prefs = loadPrefs()
 const isCatalogCurrent = prefs.catalogVersion === CATALOG_VERSION
 if (!isCatalogCurrent) {
